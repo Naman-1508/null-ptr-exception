@@ -1,113 +1,66 @@
-Program: Parallel Linear Search Using Pthreads
+Experiment 5: To Create a Chart – CSV Bar Chart
 
-Step 1: Create a C Program
+Objective:
+Read CSV and display console bar chart.
 
-gedit parallel_search.c
+1. Python File: app.py
 
-CODE:
+import csv
 
-#include <stdio.h>
-#include <pthread.h>
+def read_csv(filename):
+    students = []
+    with open(filename, newline='') as csvfile:
+        reader = csv.DictReader(csvfile)
+        for row in reader:
+            students.append((row['Name'], int(row['Marks'])))
+    return students
 
-#define SIZE 100
+def draw_bar_chart(data):
+    print("Student Marks Visualization\n")
+    max_name_len = max(len(name) for name, _ in data)
+    max_mark = max(mark for _, mark in data)
 
-// Array size
-int data[SIZE];
+    for name, mark in data:
+        bar = '█' * (mark * 50 // max_mark) # scale to max 50 chars
+        print(f"{name.ljust(max_name_len)} | {bar} {mark}")
 
-// Index of the found element
-int found_index = -1;
+if __name__ == "__main__":
+    students = read_csv("students.csv")
+    draw_bar_chart(students)
 
-// Mutex for synchronizing access
-pthread_mutex_t lock;
+2. Dockerfile:
 
-// Function to search for a number in a subarray
-void* search(void* arg)
-{
-    int start = *(int*)arg;
+FROM python:3.12-slim
+WORKDIR /app
+COPY app.py .
+COPY students.csv .
+CMD ["python", "app.py"]
 
-    // Start index for this thread's subarray
-    for (int i = start; i < start + SIZE / 4; i++)
-    {
-        if (data[i] == 50)
-        {
-            // Lock mutex before updating shared variable
-            pthread_mutex_lock(&lock);
+3. Create students.csv:
 
-            found_index = i;
+rit@rit:~/chart$ nano students.csv
 
-            // Unlock mutex after updating
-            pthread_mutex_unlock(&lock);
+Name,Marks
+Rahul,80
+Priya,90
+Anil,70
+Sneha,95
 
-            return NULL;
-        }
-    }
+Note: Create a students.csv file and save it in folder chart.
 
-    return NULL;
-}
+4. Create Docker Image:
 
-int main()
-{
-    pthread_t threads[4];
+rit@rit:~/chart$ docker build -t student-chart .
 
-    // Array for starting indices
-    int thread_ids[4];
+5. Run the Container (Interactive Mode):
 
-    // Initialize data array with values from 1 to 100
-    for (int i = 0; i < SIZE; i++)
-    {
-        data[i] = i + 1;
-    }
-
-    // Initialize the mutex
-    pthread_mutex_init(&lock, NULL);
-
-    // Create 4 threads
-    for (int i = 0; i < 4; i++)
-    {
-        thread_ids[i] = i * (SIZE / 4);
-
-        pthread_create(&threads[i], NULL, search,
-                       (void*)&thread_ids[i]);
-    }
-
-    // Wait for all threads to complete
-    for (int i = 0; i < 4; i++)
-    {
-        pthread_join(threads[i], NULL);
-    }
-
-    // Print the result
-    if (found_index != -1)
-    {
-        printf("Number 50 found at index: %d\n", found_index);
-    }
-    else
-    {
-        printf("Number 50 not found.\n");
-    }
-
-    // Destroy the mutex
-    pthread_mutex_destroy(&lock);
-
-    return 0;
-}
-
-
-Step 2: Compile the Program
-
-gcc -pthread -o parallel_search parallel_search.c
-
-
-Step 3: Execute the Program
-
-./parallel_search
-
+rit@rit:~/chart$ docker run --rm student-chart
 
 Output:
 
-Number 50 found at index: 49
+Student Marks Visualization
 
-
-RESULT:
-
-Successfully implemented and executed Parallel Linear Search using Pthreads by dividing an array of 100 elements into four parts and searching them simultaneously using four threads.
+Rahul | ██████████████████████████████████████████ 80
+Priya | ███████████████████████████████████████████████ 90
+Anil  | ████████████████████████████████████ 70
+Sneha | ██████████████████████████████████████████████████ 95
