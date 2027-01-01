@@ -1,80 +1,46 @@
-Program-12: MPI Hello World Program
+Experiment 1: Create Docker Image – Hello World
 
-Step 1: Switch to Superuser
+Objective:
+Create a simple Python program and run it inside a Docker container.
 
-sudo su
+Experiment-1: Create Docker Image
 
+-> Login: RIT-ADMIN
+Password: rit@2025
 
-Step 2: Install MPICH
+1. Step: Create a folder Hello-world in Home folder: gedit app.py
 
-apt update
+-> Open Terminal
+-> cd hello-world
+-> gedit app.py
 
-apt install mpich -y
+## 1. Create a simple Python program
 
+print("Hello, World from Docker!")
 
-Step 3: Create a C Program
+2. Step: Write a Dockerfile
 
-gedit pp.c
+Create a file named Dockerfile in the same folder:
 
+-> gedit Dockerfile
 
-CODE: MPI HELLO WORLD
+FROM python:3.10-slim
+WORKDIR /app
+COPY . /app
+CMD ["python", "app.py"]
 
-#include <mpi.h>
-#include <stdio.h>
+3. Step: Build the Docker image
 
-int main(int argc, char** argv)
-{
-    // Initialize the MPI environment
-    MPI_Init(NULL, NULL);
+Open a terminal in the folder and run:
 
-    // Get the number of processes
-    int world_size;
-    MPI_Comm_size(MPI_COMM_WORLD, &world_size);
+> docker build -t hello-docker .
 
-    // Get the rank of the process
-    int world_rank;
-    MPI_Comm_rank(MPI_COMM_WORLD, &world_rank);
+Step 4: Run the container
 
-    // Get the name of the processor
-    char processor_name[MPI_MAX_PROCESSOR_NAME];
-    int name_len;
+Now run the image:
 
-    MPI_Get_processor_name(processor_name, &name_len);
+> docker run hello-docker
 
-    // Print a hello world message
-    printf("Hello world from processor %s, rank %d out of %d processors\n",
-           processor_name, world_rank, world_size);
+Output should be:
 
-    // Finalize the MPI environment
-    MPI_Finalize();
-
-    return 0;
-}
-
-
-Step 4: Compile the MPI Program
-
-mpicc -o pp pp.c
-
-
-Step 5: Execute the MPI Program Using 5 Processes
-
-mpirun -np 5 ./pp
-
-
-Output:
-
-Hello world from processor rit, rank 0 out of 5 processors
-
-Hello world from processor rit, rank 1 out of 5 processors
-
-Hello world from processor rit, rank 2 out of 5 processors
-
-Hello world from processor rit, rank 3 out of 5 processors
-
-Hello world from processor rit, rank 4 out of 5 processors
-
-
-Result:
-
-Successfully compiled and executed the MPI Hello World program using MPICH with 5 processes.
+Hello, World from Docker!
