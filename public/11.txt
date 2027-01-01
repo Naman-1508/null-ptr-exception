@@ -1,75 +1,58 @@
-sudo su
-apt install gcc
-gedit pp.c
-gcc pp.c -o pp -lpthread
-./pp
+Program 11: Temperature Converter
+(Celsius ↔ Fahrenheit) in Docker
 
-#include <stdio.h>
-#include <pthread.h>
-#include <unistd.h>
+Objective:
+Create a simple Python program that converts temperature values, and run it fully inside a Docker container without requiring internet.
 
-#define NUM_THREADS 2
+Step 1: Create a folder
 
-pthread_mutex_t lock1;
-pthread_mutex_t lock2;
+mkdir TempConverter
+cd TempConverter
 
-// Step 1: Function for threads to simulate resource locking
-void* thread_function(void* arg)
-{
-    int thread_id = *(int*)arg;
+Step 2: Create Python Program (Celsious.py)
 
-    if (thread_id == 0)
-    {
-        pthread_mutex_lock(&lock1);
-        sleep(1);
+def c_to_f(c):
+    return (c * 9/5) + 32
 
-        printf("Thread 0: Waiting for lock 2...\n");
+def f_to_c(f):
+    return (f - 32) * 5/9
 
-        if (pthread_mutex_trylock(&lock2) != 0)
-        {
-            printf("Thread 0: Failed to acquire lock 2, releasing lock 1.\n");
-            pthread_mutex_unlock(&lock1);
-        }
-    }
-    else
-    {
-        pthread_mutex_lock(&lock2);
-        sleep(1);
+if __name__ == "__main__":
+    print("=== Temperature Converter (Docker Offline) ===")
+    print("1. Celsius to Fahrenheit")
+    print("2. Fahrenheit to Celsius")
 
-        printf("Thread 1: Waiting for lock 1...\n");
+    choice = input("Enter choice (1 or 2): ")
 
-        if (pthread_mutex_trylock(&lock1) != 0)
-        {
-            printf("Thread 1: Failed to acquire lock 1, releasing lock 2.\n");
-            pthread_mutex_unlock(&lock2);
-        }
-    }
+    if choice == "1":
+        c = float(input("Enter Celsius: "))
+        print("Fahrenheit =", c_to_f(c))
+    elif choice == "2":
+        f = float(input("Enter Fahrenheit: "))
+        print("Celsius =", f_to_c(f))
+    else:
+        print("Invalid choice!")
 
-    return NULL;
-}
+Step 3: Create a file Dockerfile:
 
-int main()
-{
-    pthread_t threads[NUM_THREADS];
-    int thread_ids[NUM_THREADS] = {0, 1};
+FROM python:3.10-slim
+WORKDIR /Celsious
+COPY Celsious.py .
+CMD ["python", "Celsious.py"]
 
-    pthread_mutex_init(&lock1, NULL);
-    pthread_mutex_init(&lock2, NULL);
+Step 4: Build the Docker Image:
 
-    // Step 2: Create threads
-    for (int i = 0; i < NUM_THREADS; i++)
-    {
-        pthread_create(&threads[i], NULL, thread_function, (void*)&thread_ids[i]);
-    }
+rit@rit:~/chart$ docker build -t celsious-convert .
 
-    // Step 3: Join threads
-    for (int i = 0; i < NUM_THREADS; i++)
-    {
-        pthread_join(threads[i], NULL);
-    }
+Step 5: Run the Docker Container:
 
-    pthread_mutex_destroy(&lock1);
-    pthread_mutex_destroy(&lock2);
+rit@rit:~/chart$ docker run -it celsious-convert
 
-    return 0;
-}
+Output:
+
+=== Temperature Converter (Docker Offline) ===
+1. Celsius to Fahrenheit
+2. Fahrenheit to Celsius
+Enter choice (1 or 2): 1
+Enter Celsius: 23
+Fahrenheit = 73.4
