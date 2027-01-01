@@ -1,85 +1,45 @@
-PROGRAM: BANK ACCOUNT TRANSACTION USING PTHREADS AND MUTEX
+Experiment 7: Ping Simulation
 
-COMMANDS:
+1. Python File: ping.py
 
-gedit bank_transaction.c
+import os
+import sys
 
-gcc -pthread -o bank_transaction bank_transaction.c
+if len(sys.argv) != 2:
+    print("Usage: python ping.py <hostname_or_ip>")
+    sys.exit(1)
 
-./bank_transaction
+host = sys.argv[1]
+response = os.system(f"ping -c 4 {host}")
 
+if response == 0:
+    print(f"{host} is reachable")
+else:
+    print(f"{host} is not reachable")
 
-CODE:
+2. Dockerfile:
 
-#include <stdio.h>
-#include <pthread.h>
+FROM python:3.10-slim
+WORKDIR /ping
+COPY ping.py .
+CMD ["python", "ping.py"]
 
-#define NUM_THREADS 5
+3. Execution Steps:
 
-int account_balance = 1000;  // Initial account balance
+rit@rit:~/ping$ ifconfig
 
-pthread_mutex_t lock;  // Mutex for synchronizing access to account balance
+rit@rit:~/chart$ python3 ping.py 127.0.0.1
 
-// Step 1: Function for threads to perform transactions
-void* perform_transaction(void* arg)
-{
-    int amount = *((int*)arg);
+4. Output:
 
-    pthread_mutex_lock(&lock);  // Lock the mutex
+PING 127.0.0.1 (127.0.0.1) 56(84) bytes of data.
+64 bytes from 127.0.0.1: icmp_seq=1 ttl=64 time=0.028 ms
+64 bytes from 127.0.0.1: icmp_seq=2 ttl=64 time=0.063 ms
+64 bytes from 127.0.0.1: icmp_seq=3 ttl=64 time=0.065 ms
+64 bytes from 127.0.0.1: icmp_seq=4 ttl=64 time=0.020 ms
 
-    // Step 2: Critical Section
-    if (account_balance + amount >= 0) {  // Ensure no overdraft
-        account_balance += amount;  // Update balance
+--- 127.0.0.1 ping statistics ---
+4 packets transmitted, 4 received, 0% packet loss, time 3081ms
+rtt min/avg/max/mdev = 0.020/0.044/0.065/0.020 ms
 
-        printf("Transaction successful. New balance: %d\n", account_balance);
-    }
-    else {
-        printf("Transaction denied. Insufficient funds.\n");
-    }
-
-    pthread_mutex_unlock(&lock);  // Unlock the mutex
-
-    return NULL;
-}
-
-int main()
-{
-    pthread_t threads[NUM_THREADS];
-
-    int transactions[NUM_THREADS] = {-200, 100, -300, 150, -400};
-    // Transactions to perform
-
-    pthread_mutex_init(&lock, NULL);  // Initialize mutex
-
-    // Step 3: Create threads to perform transactions
-    for (int i = 0; i < NUM_THREADS; i++) {
-        pthread_create(&threads[i], NULL, perform_transaction,
-                       (void*)&transactions[i]);
-    }
-
-    // Step 4: Join threads
-    for (int i = 0; i < NUM_THREADS; i++) {
-        pthread_join(threads[i], NULL);
-    }
-
-    printf("Final account balance: %d\n", account_balance);
-
-    pthread_mutex_destroy(&lock);  // Destroy mutex
-
-    return 0;
-}
-
-
-SAMPLE OUTPUT:
-
-Transaction successful. New balance: 800
-Transaction successful. New balance: 900
-Transaction successful. New balance: 600
-Transaction successful. New balance: 750
-Transaction successful. New balance: 350
-Final account balance: 350
-
-
-RESULT:
-
-The bank account transaction program was successfully implemented using Pthreads and Mutex. The mutex ensures that only one thread accesses and modifies the shared account balance at a time, preventing race conditions.
+127.0.0.1 is reachable
