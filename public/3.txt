@@ -1,117 +1,50 @@
-Program: Matrix Addition Using Pthreads
+Experiment 3: CPU Delay – CPU Intensive Task
 
-Step 1: Create a C Program
+Objective:
+Demonstrate CPU usage with Docker.
 
-gedit matrix.c
+Steps:
 
-CODE:
+1. Create a CPU load Python script (cpuload.py):
 
-#include <stdio.h>
-#include <pthread.h>
-#include <stdlib.h>
+import time
 
-#define SIZE 3
+print("Starting CPU-intensive task...")
+start = time.time()
+x = 0
 
-// Matrix size
-int A[SIZE][SIZE] = {
-    {1, 2, 3},
-    {4, 5, 6},
-    {7, 8, 9}
-};
+while time.time() - start < 30:
+    for i in range(1000000):
+        x += i * i
 
-int B[SIZE][SIZE] = {
-    {9, 8, 7},
-    {6, 5, 4},
-    {3, 2, 1}
-};
+print("Task completed!")
 
-int C[SIZE][SIZE];
+2. Step: Docker Image
 
-// Structure to hold row index and thread ID
-typedef struct {
-    int row;
-    pthread_t thread_id;
-} thread_data;
+FROM python:3.10-slim
+WORKDIR /app
+COPY . /app
+CMD ["python", "cpuload.py"]
 
-// Function to add elements of matrices
-void* add_matrices(void* arg)
-{
-    thread_data* data = (thread_data*)arg;
-    int i = data->row;
+3. Build Docker Image
 
-    printf("Thread ID: %lu is processing row %d\n",
-           (unsigned long)pthread_self(), i);
+In the terminal, go to the folder containing these files and run:
 
-    for (int j = 0; j < SIZE; j++)
-    {
-        C[i][j] = A[i][j] + B[i][j];
-    }
+-> docker build -t cpudelay-docker .
 
-    free(data);
+4. Run the Container
 
-    return NULL;
-}
+Without CPU limit (uses full CPU available):
 
-int main()
-{
-    pthread_t threads[SIZE];
+docker run -it cpudelay-docker
 
-    // Create threads for each row
-    for (int i = 0; i < SIZE; i++)
-    {
-        thread_data* data = malloc(sizeof(thread_data));
+rit@rit:~/hello$ docker run -it cpudelay-docker
 
-        data->row = i;
+Starting CPU-intensive task...
+Task completed!
 
-        pthread_create(&threads[i], NULL, add_matrices, data);
-    }
+5. Monitor CPU Usage
 
-    // Join threads
-    for (int i = 0; i < SIZE; i++)
-    {
-        pthread_join(threads[i], NULL);
-    }
+Open another terminal and run:
 
-    // Print the resultant matrix
-    printf("Resultant Matrix:\n");
-
-    for (int i = 0; i < SIZE; i++)
-    {
-        for (int j = 0; j < SIZE; j++)
-        {
-            printf("%d ", C[i][j]);
-        }
-
-        printf("\n");
-    }
-
-    return 0;
-}
-
-
-Step 2: Compile the Program
-
-gcc -pthread -o matrix matrix.c
-
-
-Step 3: Execute the Program
-
-./matrix
-
-
-Output:
-
-Thread ID: 140234 is processing row 0
-Thread ID: 140235 is processing row 1
-Thread ID: 140236 is processing row 2
-
-Resultant Matrix:
-
-10 10 10
-10 10 10
-10 10 10
-
-
-RESULT:
-
-Successfully performed matrix addition using Pthreads by creating separate threads for processing each row of the matrices.
+top
