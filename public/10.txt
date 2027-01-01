@@ -1,54 +1,44 @@
-sudo su
-apt install gcc
-gedit pp.c
-gcc -fopenmp pp.c -o pp
-./pp
+Program 10: Simple Ubuntu Container with a Custom Script
 
-#include <stdio.h>
-#include <omp.h>
+Step 1: Create a working folder
 
-#define NUM_TASKS 4
+rit@rit:~$ cd shell
+rit@rit:~/shell$
 
-void blur()
-{
-    printf("Blurring the image...\n");
-}
+Step 2: Create a small shell script: nano hello.sh
 
-void sharpen()
-{
-    printf("Sharpening the image...\n");
-}
+#!/bin/bash
 
-void contrast()
-{
-    printf("Adjusting contrast...\n");
-}
+echo "----------------------------------------- "
+echo " Welcome to Docker Offline Demo! "
+echo " This script is running inside a container."
+echo "----------------------------------------------"
 
-void resize()
-{
-    printf("Resizing the image...\n");
-}
+Step 3: Create a Dockerfile
 
-int main()
-{
-    // Step 1: Parallelize image processing tasks
-    #pragma omp parallel
-    {
-        #pragma omp single
-        {
-            #pragma omp task
-            blur();
+FROM ubuntu:latest
+WORKDIR /app
+COPY hello.sh .
 
-            #pragma omp task
-            sharpen();
+# Give execute permission
+RUN chmod +x hello.sh
 
-            #pragma omp task
-            contrast();
+# Run the script
+CMD ["./hello.sh"]
 
-            #pragma omp task
-            resize();
-        }
-    }
+Step 4: Create Docker Image:
 
-    return 0;
-}
+rit@rit:~/shell$ docker build -t shell-demo .
+
+Step 5: Run Docker Container:
+
+rit@rit:~/shell$ docker run -it shell-demo
+
+Output:
+
+-----------------------------------------
+Welcome to Docker Offline Demo!
+This script is running inside a container.
+----------------------------------------------
+
+rit@rit:~/shell$
